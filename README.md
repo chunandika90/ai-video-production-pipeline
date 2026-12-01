@@ -12,4 +12,4 @@ Live pages: https://chunandika90.github.io/ai-video-production-pipeline/
 
 All pages are static HTML with no backend. The playground in work 2 runs a JavaScript port of the editing engine's validator and timeline; the engine itself and the app source are private. Everyone in the videos is AI-generated, not a real person.
 
-Numbers in the write-ups come from the private codebase (checkout of 25 Nov 2026); each one names the file it was read from. Test status and screenshots: [links.md](links.md) and the `screenshots/` folder in each work.
+Numbers in the write-ups come from the private codebase (checkout of 25 Nov 2026); each one names the file it was read from. Test screenshots are in the `screenshots/` folder of each work.
