@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+  <rect width="1200" height="560" fill="#ffffff"/>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b6470"/>
+    </marker>
+  </defs>
+
+  <text x="40" y="44" font-size="22" font-weight="700" fill="#1f2328">From a written dialogue to a finished short video</text>
+  <text x="40" y="70" font-size="14" fill="#5b6470">Grey boxes run on paid AI models. Blue boxes run on our own server with ffmpeg and cost nothing per video.</text>
+
+  <!-- row 1 -->
+  <g>
+    <rect x="40" y="100" width="250" height="170" rx="10" fill="#eef4fb" stroke="#3b6fb6"/>
+    <text x="58" y="130" font-size="15" fill="#3b6fb6" font-weight="700">1 · Dialogue</text>
+    <text x="58" y="156" font-size="14" fill="#1f2328">Script up to 600 characters</text>
+    <text x="58" y="178" font-size="14" fill="#1f2328">9 spoken languages</text>
+    <text x="58" y="200" font-size="14" fill="#1f2328">Caption look saved with it</text>
+    <text x="58" y="222" font-size="14" fill="#1f2328">Content-policy check before</text>
+    <text x="58" y="242" font-size="14" fill="#1f2328">anything is paid for</text>
+  </g>
+  <g>
+    <rect x="330" y="100" width="250" height="170" rx="10" fill="#f2f3f5" stroke="#8a929c"/>
+    <text x="348" y="130" font-size="15" fill="#5b6470" font-weight="700">2 · First frame</text>
+    <text x="348" y="156" font-size="14" fill="#1f2328">Image model draws the</text>
+    <text x="348" y="178" font-size="14" fill="#1f2328">opening shot (9:16)</text>
+    <text x="348" y="200" font-size="14" fill="#1f2328">Up to 3 reference photos</text>
+    <text x="348" y="222" font-size="14" fill="#1f2328">Same request id and cost</text>
+    <text x="348" y="242" font-size="14" fill="#1f2328">booking as the video</text>
+  </g>
+  <g>
+    <rect x="620" y="100" width="250" height="170" rx="10" fill="#f2f3f5" stroke="#8a929c"/>
+    <text x="638" y="130" font-size="15" fill="#5b6470" font-weight="700">3 · Video (raw take)</text>
+    <text x="638" y="156" font-size="14" fill="#1f2328">Image-to-video model</text>
+    <text x="638" y="178" font-size="14" fill="#1f2328">animates the first frame</text>
+    <text x="638" y="200" font-size="14" fill="#1f2328">and speaks the dialogue</text>
+    <text x="638" y="222" font-size="14" fill="#1f2328">No text in the render:</text>
+    <text x="638" y="242" font-size="14" fill="#1f2328">captions come later</text>
+  </g>
+  <g>
+    <rect x="910" y="100" width="250" height="170" rx="10" fill="#eef4fb" stroke="#3b6fb6"/>
+    <text x="928" y="130" font-size="15" fill="#3b6fb6" font-weight="700">4 · Edit plan (JSON)</text>
+    <text x="928" y="156" font-size="14" fill="#1f2328">Phrases, hook, emphasis</text>
+    <text x="928" y="178" font-size="14" fill="#1f2328">B-roll (max 2, 2–4 s)</text>
+    <text x="928" y="200" font-size="14" fill="#1f2328">Punch-in 1.10–1.20×</text>
+    <text x="928" y="222" font-size="14" fill="#1f2328">Freeze 1–2 s + CTA, counter</text>
+    <text x="928" y="242" font-size="14" fill="#1f2328">Sound effects (max 12)</text>
+  </g>
+  <line x1="290" y1="185" x2="326" y2="185" stroke="#5b6470" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="580" y1="185" x2="616" y2="185" stroke="#5b6470" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="870" y1="185" x2="906" y2="185" stroke="#5b6470" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- connector to row 2 -->
+  <path d="M1035,270 L1035,300 L165,300 L165,326" fill="none" stroke="#5b6470" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- row 2 -->
+  <g>
+    <rect x="40" y="330" width="250" height="170" rx="10" fill="#f2f3f5" stroke="#8a929c" stroke-dasharray="6 4"/>
+    <text x="58" y="360" font-size="15" fill="#5b6470" font-weight="700">5 · B-roll (optional)</text>
+    <text x="58" y="386" font-size="14" fill="#1f2328">Image + 6 s video per clip</text>
+    <text x="58" y="408" font-size="14" fill="#1f2328">Price and time quoted first</text>
+    <text x="58" y="430" font-size="14" fill="#1f2328">User confirms, then pays</text>
+    <text x="58" y="452" font-size="14" fill="#1f2328">Or reuse a clip already</text>
+    <text x="58" y="472" font-size="14" fill="#1f2328">in the library: free</text>
+  </g>
+  <g>
+    <rect x="330" y="330" width="250" height="170" rx="10" fill="#eef4fb" stroke="#3b6fb6"/>
+    <text x="348" y="360" font-size="15" fill="#3b6fb6" font-weight="700">6 · Visual edit</text>
+    <text x="348" y="386" font-size="14" fill="#1f2328">B-roll overlay (no bars)</text>
+    <text x="348" y="408" font-size="14" fill="#1f2328">Slow zoom (punch-in)</text>
+    <text x="348" y="430" font-size="14" fill="#1f2328">Freeze last frame</text>
+    <text x="348" y="452" font-size="14" fill="#1f2328">CTA, counter, end logo</text>
+    <text x="348" y="472" font-size="14" fill="#1f2328">drawn on top</text>
+  </g>
+  <g>
+    <rect x="620" y="330" width="250" height="170" rx="10" fill="#eef4fb" stroke="#3b6fb6"/>
+    <text x="638" y="360" font-size="15" fill="#3b6fb6" font-weight="700">7 · Captions</text>
+    <text x="638" y="386" font-size="14" fill="#1f2328">Timed by whisper.cpp,</text>
+    <text x="638" y="408" font-size="14" fill="#1f2328">aligned to the script</text>
+    <text x="638" y="430" font-size="14" fill="#1f2328">6 styles, burned as ASS</text>
+    <text x="638" y="452" font-size="14" fill="#1f2328">subtitles (libass) in the</text>
+    <text x="638" y="472" font-size="14" fill="#1f2328">same encode</text>
+  </g>
+  <g>
+    <rect x="910" y="330" width="250" height="170" rx="10" fill="#eef4fb" stroke="#3b6fb6"/>
+    <text x="928" y="360" font-size="15" fill="#3b6fb6" font-weight="700">8 · Sound and output</text>
+    <text x="928" y="386" font-size="14" fill="#1f2328">24-sound effects catalog</text>
+    <text x="928" y="408" font-size="14" fill="#1f2328">Peak = speech peak − 8 dB</text>
+    <text x="928" y="430" font-size="14" fill="#1f2328">Mix + limiter, no clipping</text>
+    <text x="928" y="452" font-size="14" fill="#1f2328">New library item, raw take</text>
+    <text x="928" y="472" font-size="14" fill="#1f2328">kept, ready to schedule</text>
+  </g>
+  <line x1="290" y1="415" x2="326" y2="415" stroke="#5b6470" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="580" y1="415" x2="616" y2="415" stroke="#5b6470" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="870" y1="415" x2="906" y2="415" stroke="#5b6470" stroke-width="2" marker-end="url(#arr)"/>
+
+  <text x="40" y="526" font-size="13" fill="#5b6470">Every step can be run from the web app or by an AI agent through the same server tools (MCP).</text>
+  <text x="40" y="546" font-size="13" fill="#5b6470">One edit runs per take. A B-roll clip that fails or breaks a timing rule is left out and the edit still finishes.</text>
+</svg>

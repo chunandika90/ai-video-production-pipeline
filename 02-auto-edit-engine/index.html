@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Edit plan playground</title>
+<style>
+  :root { --ink: #1f2328; --mute: #5b6470; --line: #d0d7de; --blue: #3b6fb6; --bg: #f7f8fa; --bad: #b42318; --ok: #2f855a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: var(--ink); background: #fff; }
+  header { padding: 28px 32px 8px; max-width: 1240px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  header p { margin: 0; color: var(--mute); max-width: 860px; }
+  main { display: grid; grid-template-columns: minmax(340px, 1fr) 300px; gap: 24px; padding: 16px 32px 40px; max-width: 1240px; margin: 0 auto; }
+  h2 { font-size: 15px; margin: 18px 0 8px; }
+  textarea { width: 100%; height: 360px; font: 12.5px/1.45 ui-monospace, Menlo, Consolas, monospace; border: 1px solid var(--line); border-radius: 8px; padding: 10px; resize: vertical; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+  button, select { font: inherit; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  label { color: var(--mute); font-size: 13px; }
+  input[type=number] { width: 70px; font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; }
+  #status { padding: 10px 12px; border-radius: 8px; font-size: 14px; }
+  #status.ok { background: #e7f3ec; color: var(--ok); }
+  #status.bad { background: #fdecea; color: var(--bad); }
+  #warn { color: #8a6100; font-size: 13px; margin: 6px 0 0; padding-left: 18px; }
+  #timeline { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  .side canvas { width: 270px; height: 480px; border-radius: 10px; background: #111; display: block; }
+  .note { color: var(--mute); font-size: 12.5px; }
+  table { border-collapse: collapse; font-size: 13px; width: 100%; }
+  td, th { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; }
+  .sfx-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .sfx-grid button { font-size: 13px; }
+  @media (max-width: 860px) { main { grid-template-columns: minmax(0, 1fr); padding: 12px 16px 32px; } header { padding: 20px 16px 4px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Edit plan playground</h1>
+  <p>Edit the JSON plan, press <b>Check plan</b>, and see what the editing engine of the media production website would do with it. The rules, limits and error messages are ported from the engine's validator and timeline code. The preview plays the plan in your browser on a stand-in clip; the real output is rendered by ffmpeg on the server.</p>
+</header>
+<main>
+  <section>
+    <div class="row">
+      <button class="primary" id="check">Check plan</button>
+      <select id="preset" aria-label="Load an example">
+        <option value="ok">Example: valid plan</option>
+        <option value="cover">Example: B-roll covers the punchline</option>
+        <option value="zoom">Example: zoom out of range</option>
+        <option value="overlap">Example: two B-roll clips overlap</option>
+      </select>
+      <label>Clip length <input type="number" id="dur" value="18" min="5" max="60" step="0.5"> s</label>
+    </div>
+    <textarea id="plan" spellcheck="false" aria-label="Edit plan JSON"></textarea>
+    <div id="status" role="status"></div>
+    <ul id="warn"></ul>
+    <h2>Timeline the engine computes</h2>
+    <svg id="timeline" viewBox="0 0 860 330" role="img" aria-label="Edit timeline"></svg>
+    <p class="note">Phrase times: the engine reads speech spans from the clip (whisper.cpp or silence detection). Here the spans are a fixed sample for the default plan, or spread over the clip length by phrase length when you change the phrases or the length.</p>
+  </section>
+  <aside class="side">
+    <h2>Preview</h2>
+    <canvas id="screen" width="540" height="960"></canvas>
+    <div class="row">
+      <button class="primary" id="play">Play preview</button>
+      <button id="stop">Stop</button>
+      <span id="clock" class="note">0.0 s</span>
+    </div>
+    <p class="note">Stand-in clip: one of the preset test renders, looped. Counter dings and the four synthesised sounds play with the same formulas the server uses in ffmpeg. File-based sounds are not included here and show as a marker only.</p>
+    <h2>Synthesised sounds (click to play)</h2>
+    <div class="sfx-grid" id="sfxgrid"></div>
+    <video id="clip" src="../03-preset-test-renders/cartoon-presenter.mp4" muted playsinline loop preload="auto" hidden></video>
+  </aside>
+</main>
+
+<script id="example" type="application/json">
+{
+  "id": "example-battery-list",
+  "hook_screen": "Is your battery *dying*?",
+  "phrases": [
+    "Three signs your phone battery is dying.",
+    "One:",
+    "it drops from 40 to 10 in minutes.",
+    "Two:",
+    "it gets warm while doing nothing.",
+    "Three:",
+    "the back is starting to bulge.",
+    "That one is not a joke.",
+    "Stop charging it today.",
+    "Which one is yours?"
+  ],
+  "em": [
+    { "phrase": 6, "word": "bulge" }
+  ],
+  "counter": { "total": 3, "at": [1, 3, 5] },
+  "broll": [
+    {
+      "phrase": 2,
+      "len_s": 2,
+      "idea": "battery icon dropping fast",
+      "image_prompt": "Close-up photo, vertical 9:16, a hand holding a phone with a plain red low-battery icon on screen, dim room, no logos, no readable text",
+      "video_prompt": "Static camera. The screen flickers once and dims. Nothing else moves. No text"
+    },
+    {
+      "phrase": 4,
+      "len_s": 2,
+      "idea": "phone lying on a desk, heat haze",
+      "image_prompt": "Photo, vertical 9:16, a phone lying face down on a wooden desk in afternoon light, faint heat shimmer above it, no logos, no text",
+      "video_prompt": "Slow push-in. Light heat shimmer rises from the phone. No text"
+    }
+  ],
+  "sfx": [
+    { "after_phrase": 0, "type": "whoosh" },
+    { "after_phrase": 6, "type": "dramatic-sting", "gain_db": -2 }
+  ],
+  "punch_in": { "from_phrase": 7, "zoom": 1.15 },
+  "end": { "freeze_s": 1.5, "cta": "Comment your number" }
+}
+</script>
+
+<script>
+'use strict';
+// ---- limits and rules, as in the engine (server/edit.js) ----
+const MAX_PLAN = 20e3, MAX_PHRASES = 80, MAX_PHRASE = 60, MAX_BROLL = 2, MAX_SFX = 12, MAX_COUNT = 20;
+const LEN_MIN = 2, LEN_MAX = 4, EPS = 1e-6;
+const ZOOM_MIN = 1.1, ZOOM_MAX = 1.2, FREEZE_MIN = 1, FREEZE_MAX = 2;
+const CTA_ZH = 14, CTA_LATIN = 40, GAIN_MIN = -20, GAIN_MAX = 8;
+const HAN = /[㐀-鿿]/;
+// sound catalog (server/sfx.js): id, label, category; synth = made from a formula, needs no file
+const SFX = [
+  ['ding', 'Ding', 'Success', 1], ['notif', 'Notification', 'Success', 1], ['whoosh', 'Whoosh', 'Transition', 1], ['boom', 'Boom', 'Surprise', 1],
+  ['laugh-small', 'Small laugh', 'Funny'], ['laugh-big', 'Big laugh', 'Funny'], ['laugh-applause', 'Laugh and applause', 'Funny'], ['crickets', 'Crickets', 'Fail'],
+  ['fail-horn', 'Sad trombone', 'Fail'], ['rimshot', 'Rimshot (ba dum tss)', 'Funny'], ['boing', 'Boing', 'Funny'], ['slip', 'Cartoon slip', 'Funny'],
+  ['bruh', 'Bruh', 'Funny'], ['pop', 'Pop', 'Funny'], ['vine-boom', 'Meme boom', 'Surprise'], ['record-scratch', 'Record scratch', 'Surprise'],
+  ['dun-dun', 'Dun dun dun', 'Surprise'], ['dramatic-sting', 'Dramatic sting', 'Surprise'], ['crowd-ooh', 'Crowd "ooh"', 'Surprise'], ['wow', 'Wow', 'Surprise'],
+  ['buzzer', 'Wrong buzzer', 'Fail'], ['ding-correct', 'Correct answer', 'Success'], ['airhorn', 'Air horn', 'Success'], ['whoosh-cartoon', 'Cartoon whoosh', 'Transition'],
+];
+const SFX_BY = new Map(SFX.map(([id, label, cat, synth]) => [id, { id, label, cat, synth: !!synth }]));
+const ALIAS = { 'sitcom-laugh': 'laugh-applause', 'sad-trombone': 'fail-horn' };
+
+const r2 = (n) => Math.round(n * 100) / 100;
+const num = (n) => String(r2(n));
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const fin = (v) => typeof v === 'number' && Number.isFinite(v);
+const err = (code, msg) => Object.assign(new Error(msg), { code });
+
+function validatePlan(plan) {
+  if (!isObj(plan)) throw err(400, 'plan: an object with phrases');
+  if (JSON.stringify(plan).length > MAX_PLAN) throw err(400, 'plan: at most 20 KB of JSON');
+  const ph = plan.phrases;
+  if (!Array.isArray(ph) || ph.length < 1 || ph.length > MAX_PHRASES) throw err(400, `plan.phrases: 1–${MAX_PHRASES} phrases (text)`);
+  const phrases = ph.map((t, i) => {
+    if (typeof t !== 'string' || !t.trim() || t.trim().length > MAX_PHRASE) throw err(400, `plan.phrases[${i}]: 1–${MAX_PHRASE} characters of text`);
+    return t.trim();
+  });
+  const last = phrases.length - 1;
+  const phraseNo = (v, field) => { if (!Number.isInteger(v) || v < 0 || v > last) throw err(400, `${field}: a phrase number 0–${last}`); return v; };
+  const list = (v, field, max, what) => { if (v == null) return []; if (!Array.isArray(v)) throw err(400, `${field}: a list`); if (v.length > max) throw err(400, `${field}: at most ${max} ${what}`); return v; };
+  const range = (v, lo, hi, field, what) => { if (!fin(v) || v < lo - EPS || v > hi + EPS) throw err(400, `${field}: ${what}`); return r2(v); };
+
+  const broll = list(plan.broll, 'plan.broll', MAX_BROLL, 'clips').map((b, k) => {
+    const f = `plan.broll[${k}]`;
+    if (!isObj(b)) throw err(400, `${f}: an object { phrase | at_s, len_s }`);
+    if ((b.phrase == null) === (b.at_s == null)) throw err(400, `${f}: give phrase or at_s (one of them)`);
+    const out = { idea: typeof b.idea === 'string' ? b.idea : '' };
+    if (b.phrase != null) out.phrase = phraseNo(b.phrase, `${f}.phrase`);
+    else { if (!fin(b.at_s) || b.at_s < 0) throw err(400, `${f}.at_s: seconds from the start (0 or more)`); out.at_s = r2(b.at_s); }
+    if (!fin(b.len_s) || b.len_s < LEN_MIN || b.len_s > LEN_MAX) throw err(400, `${f}.len_s: ${LEN_MIN}–${LEN_MAX} seconds`);
+    out.len_s = r2(b.len_s);
+    return out;
+  });
+
+  const warnings = [], sfx = [];
+  list(plan.sfx, 'plan.sfx', MAX_SFX, 'sounds').forEach((s, k) => {
+    const f = `plan.sfx[${k}]`;
+    if (!isObj(s)) throw err(400, `${f}: an object { after_phrase, type, gain_db? }`);
+    const after_phrase = phraseNo(s.after_phrase, `${f}.after_phrase`);
+    const id = typeof s.type === 'string' ? (SFX_BY.has(s.type) ? s.type : ALIAS[s.type]) : null;
+    if (!id) throw err(400, `${f}.type: unknown sound '${typeof s.type === 'string' ? s.type.slice(0, 40) : typeof s.type}' (pick an id from the sound list, e.g. laugh-small, boom, rimshot)`);
+    const gain_db = s.gain_db == null ? 0 : range(s.gain_db, GAIN_MIN, GAIN_MAX, `${f}.gain_db`, `${GAIN_MIN} to +${GAIN_MAX} dB`);
+    sfx.push({ k, after_phrase, type: id, gain_db });
+  });
+
+  let punch = null;
+  if (plan.punch_in != null) {
+    const p = plan.punch_in;
+    if (!isObj(p)) throw err(400, 'plan.punch_in: an object { from_phrase | from_s, zoom }');
+    if ((p.from_phrase == null) === (p.from_s == null)) throw err(400, 'plan.punch_in: give from_phrase or from_s (one of them)');
+    if (p.from_phrase != null) punch = { from_phrase: phraseNo(p.from_phrase, 'plan.punch_in.from_phrase') };
+    else { if (!fin(p.from_s) || p.from_s < 0) throw err(400, 'plan.punch_in.from_s: seconds from the start (0 or more)'); punch = { from_s: r2(p.from_s) }; }
+    punch.zoom = range(p.zoom, ZOOM_MIN, ZOOM_MAX, 'plan.punch_in.zoom', `${ZOOM_MIN.toFixed(2)}–${ZOOM_MAX.toFixed(2)}`);
+  }
+
+  let end = null;
+  if (plan.end != null) {
+    const e = plan.end;
+    if (!isObj(e)) throw err(400, 'plan.end: an object { freeze_s, cta?, cta_at? }');
+    end = { freeze_s: range(e.freeze_s, FREEZE_MIN, FREEZE_MAX, 'plan.end.freeze_s', `${FREEZE_MIN}–${FREEZE_MAX} seconds`) };
+    if (e.cta != null && e.cta !== '') {
+      if (typeof e.cta !== 'string') throw err(400, 'plan.end.cta: text');
+      const raw = e.cta.replace(/\s+/g, ' ').trim(), cta = raw.replace(/\p{Extended_Pictographic}️?/gu, '').replace(/\s+/g, ' ').trim();
+      if (cta !== raw) warnings.push('emoji removed from end.cta');
+      const zh = HAN.test(cta), len = [...cta.replace(/\s/g, '')].length;
+      if (len > (zh ? CTA_ZH : CTA_LATIN)) throw err(400, `plan.end.cta: at most ${zh ? `${CTA_ZH} Chinese characters` : `${CTA_LATIN} characters`} (one line)`);
+      if (cta) end.cta = cta; else warnings.push('end.cta: no text left, no CTA drawn');
+    }
+    if (e.cta_at != null && !['freeze', 'last_phrase'].includes(e.cta_at)) throw err(400, "plan.end.cta_at: 'freeze' or 'last_phrase'");
+    if (end.cta) end.cta_at = e.cta_at || 'freeze';
+  }
+
+  let counter = null;
+  if (plan.counter != null) {
+    const c = plan.counter;
+    if (!isObj(c)) throw err(400, 'plan.counter: an object { total, at: [phrase numbers] }');
+    if (!Number.isInteger(c.total) || c.total < 1 || c.total > MAX_COUNT) throw err(400, `plan.counter.total: a whole number 1–${MAX_COUNT}`);
+    if (!Array.isArray(c.at) || c.at.length !== c.total) throw err(400, `plan.counter.at: ${c.total} phrase numbers, one per item (total is ${c.total})`);
+    c.at.forEach((v, i) => { phraseNo(v, `plan.counter.at[${i}]`); if (i && v <= c.at[i - 1]) throw err(400, `plan.counter.at[${i}]: after the item before (phrase numbers go up)`); });
+    counter = { total: c.total, at: c.at.slice() };
+  }
+
+  const protect = [], seen = new Set();
+  const guard = (i, why) => { if (!seen.has(i)) { seen.add(i); protect.push({ i, why }); } };
+  guard(0, 'hook');
+  for (const s of sfx) guard(s.after_phrase, 'punchline');
+  if (punch && punch.from_phrase != null) for (let i = punch.from_phrase; i <= last; i++) guard(i, 'punch-in');
+  if (!punch && !sfx.length) guard(last, 'last phrase');
+
+  const hook = typeof plan.hook_screen === 'string' ? plan.hook_screen.slice(0, 80) : '';
+  const em = Array.isArray(plan.em) ? plan.em.filter((x) => isObj(x) && Number.isInteger(x.phrase) && typeof x.word === 'string') : [];
+  return { plan: { phrases, broll, sfx, punch_in: punch, end, counter, protect, hook, em }, warnings };
+}
+
+function protectOf(plan, times) {
+  const p = plan.punch_in, out = plan.protect.slice();
+  if (p && p.from_s != null) for (const t of times) if (t.start_s >= p.from_s - EPS && !out.some((x) => x.i === t.i)) out.push({ i: t.i, why: 'punch-in' });
+  return out;
+}
+function fitLen(a, cap, protect, times, dur) {
+  let lim = dur;
+  for (const { i } of protect) { const t = times[i]; if (t.end_s <= a + EPS) continue; if (t.start_s <= a + EPS) return 0; lim = Math.min(lim, t.start_s); }
+  return Math.max(0, Math.floor(Math.min(cap, lim - a) * 10 + 1e-9) / 10);
+}
+const fitText = (L) => (L >= LEN_MIN ? `len_s up to ${num(L)} fits` : `no B-roll of ${LEN_MIN}–${LEN_MAX} s fits from here`);
+
+function brollWindows(plan, times, dur) {
+  const protect = protectOf(plan, times);
+  const wins = plan.broll.map((br, k) => {
+    const f = `plan.broll[${k}]`;
+    const a = br.phrase != null ? times[br.phrase].start_s : br.at_s, b = r2(a + br.len_s);
+    if (a >= dur - EPS) throw err(400, `${f}.at_s: after the end of the video (${num(dur)} s)`);
+    const fit = () => fitText(fitLen(a, br.len_s, protect, times, dur));
+    if (b > dur + EPS) throw err(400, `${f}: ends at ${num(b)} s, after the end of the video (${num(dur)} s); ${fit()}`);
+    for (const { i, why } of protect) {
+      const t = times[i];
+      if (a < t.end_s - EPS && b > t.start_s + EPS) throw err(409, `${f}: covers phrase ${i} (${why}, ${num(t.start_s)}–${num(t.end_s)} s); ${fit()}`);
+    }
+    return { k, a: r2(a), b, len_s: br.len_s, idea: br.idea };
+  });
+  const order = [...wins].sort((x, y) => x.a - y.a);
+  for (let j = 1; j < order.length; j++) {
+    const p = order[j - 1], q = order[j];
+    if (q.a < p.b - EPS) { const [x, y] = p.k < q.k ? [p, q] : [q, p]; throw err(400, `plan.broll: clips ${x.k} and ${y.k} overlap (${num(x.a)}–${num(x.b)} s and ${num(y.a)}–${num(y.b)} s)`); }
+  }
+  return wins;
+}
+
+function timeline(plan, times, dur) {
+  const last = times[times.length - 1], tot = r2(dur + (plan.end ? plan.end.freeze_s : 0)), out = { dur, tot };
+  const p = plan.punch_in;
+  if (p) {
+    const t0 = p.from_phrase != null ? times[p.from_phrase].start_s : p.from_s;
+    if (t0 >= dur - 0.1) throw err(400, `plan.punch_in.${p.from_phrase != null ? 'from_phrase' : 'from_s'}: starts at ${num(t0)} s, at or after the end of the video (${num(dur)} s)`);
+    out.punch = { t0: r2(t0), zoom: p.zoom };
+  }
+  const e = plan.end;
+  if (e) {
+    out.freeze_s = e.freeze_s;
+    if (e.cta) out.cta = { text: e.cta, s: e.cta_at === 'last_phrase' ? Math.min(last.end_s, dur) : dur, e: tot };
+  }
+  if (plan.counter) {
+    const at = plan.counter.at;
+    out.counter = at.map((ph, i) => ({ text: `${i + 1}/${plan.counter.total}`, s: times[ph].start_s, e: i + 1 < at.length ? times[at[i + 1]].start_s : Math.max(times[ph].end_s, last.end_s) }));
+  }
+  out.sounds = [...(out.counter || []).map((c) => ({ type: 'ding', at: c.s, gain_db: 0 })), ...plan.sfx.map((s) => ({ type: s.type, at: Math.min(times[s.after_phrase].end_s, tot), gain_db: s.gain_db }))];
+  return out;
+}
+
+// ---- phrase times for the playground ----
+const SAMPLE_SPANS = [[0.2, 2.4], [2.8, 3.3], [3.5, 5.6], [6.0, 6.5], [6.7, 8.7], [9.1, 9.7], [9.9, 11.9], [12.3, 13.8], [14.1, 15.6], [16.0, 17.4]];
+const EXAMPLE_PHRASES = JSON.parse(document.getElementById('example').textContent).phrases;
+function spansFor(phrases, dur) {
+  if (dur === 18 && phrases.length === EXAMPLE_PHRASES.length && phrases.every((p, i) => p === EXAMPLE_PHRASES[i])) return SAMPLE_SPANS;
+  const gap = 0.3, lead = 0.2, room = Math.max(0.5, dur - lead - 0.4 - gap * (phrases.length - 1));
+  const w = phrases.map((p) => Math.max(4, [...p].length)), sum = w.reduce((a, b) => a + b, 0);
+  let t = lead;
+  return w.map((x) => { const s = t, e = t + room * x / sum; t = e + gap; return [r2(s), r2(e)]; });
+}
+
+// ---- examples that show the rules ----
+const BASE = JSON.parse(document.getElementById('example').textContent);
+const EXAMPLES = {
+  ok: () => BASE,
+  cover: () => ({ ...BASE, broll: [{ ...BASE.broll[0] }, { ...BASE.broll[1], phrase: 6 }] }),
+  zoom: () => ({ ...BASE, punch_in: { from_phrase: 7, zoom: 1.4 } }),
+  overlap: () => ({ ...BASE, broll: [{ ...BASE.broll[0], len_s: 4 }, { ...BASE.broll[1], phrase: 3 }] }),
+};
+
+// ---- UI ----
+const $ = (id) => document.getElementById(id);
+let state = null; // { plan, times, wins, tl }
+
+function check() {
+  stop();
+  const status = $('status'), warn = $('warn');
+  warn.innerHTML = '';
+  const dur = Number($('dur').value);
+  try {
+    if (!(dur >= 5 && dur <= 60)) throw err(400, 'clip length: 5–60 seconds');
+    let raw;
+    try { raw = JSON.parse($('plan').value); } catch (e) { throw err(400, `JSON: ${e.message}`); }
+    const v = validatePlan(raw);
+    const times = spansFor(v.plan.phrases, dur).map(([s, e], i) => ({ i, text: v.plan.phrases[i], start_s: s, end_s: Math.min(e, dur) }));
+    const wins = brollWindows(v.plan, times, dur);
+    const tl = timeline(v.plan, times, dur);
+    state = { plan: v.plan, times, wins, tl, protect: protectOf(v.plan, times) };
+    const parts = [`${v.plan.phrases.length} phrases`, wins.length ? `${wins.length} B-roll` : '', tl.punch ? 'punch-in' : '', tl.freeze_s ? `freeze ${tl.freeze_s} s` : '', tl.cta ? 'CTA' : '', tl.counter ? `counter 1–${tl.counter.length}` : '', v.plan.sfx.length ? `${v.plan.sfx.length} sound effects` : ''].filter(Boolean);
+    status.className = 'ok';
+    status.textContent = `Plan accepted: ${parts.join(', ')}. Output length ${num(tl.tot)} s.`;
+    for (const w of v.warnings) warn.insertAdjacentHTML('beforeend', `<li>${esc(w)}</li>`);
+    drawTimeline();
+    drawFrame(0);
+  } catch (e) {
+    state = null;
+    status.className = 'bad';
+    status.textContent = `Refused (${e.code || 400}): ${e.message}`;
+    $('timeline').innerHTML = '';
+    drawFrame(0);
+  }
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function drawTimeline() {
+  const { plan, times, wins, tl, protect } = state;
+  const X0 = 110, W = 730, K = W / tl.tot, x = (t) => r2(X0 + t * K);
+  const lanes = ['Phrases', 'B-roll', 'Counter', 'Punch-in', 'Freeze + CTA', 'Sound'];
+  const Y0 = 10, H = 46, o = [];
+  lanes.forEach((l, i) => {
+    o.push(`<rect x="0" y="${Y0 + i * H}" width="860" height="${H - 4}" fill="${i % 2 ? '#fff' : '#f7f8fa'}"/>`);
+    o.push(`<text x="8" y="${Y0 + i * H + 26}" font-size="12" font-weight="600" fill="#1f2328">${l}</text>`);
+  });
+  const ya = Y0 + 6 * H, step = tl.tot > 30 ? 5 : 2;
+  for (let t = 0; t <= tl.tot + EPS; t += step) {
+    o.push(`<line x1="${x(t)}" y1="${Y0}" x2="${x(t)}" y2="${ya}" stroke="#d0d7de"/>`);
+    o.push(`<text x="${x(t)}" y="${ya + 14}" font-size="10" fill="#5b6470" text-anchor="middle">${t} s</text>`);
+  }
+  const prot = new Set(protect.map((p) => p.i));
+  for (const t of times) {
+    const [f, s] = prot.has(t.i) ? ['#fde9d9', '#c4622d'] : ['#eef4fb', '#3b6fb6'];
+    o.push(`<rect x="${x(t.start_s)}" y="${Y0 + 8}" width="${Math.max(2, r2((t.end_s - t.start_s) * K))}" height="26" rx="3" fill="${f}" stroke="${s}"><title>${esc(t.i + ': ' + t.text)}</title></rect>`);
+    o.push(`<text x="${r2((x(t.start_s) + x(t.end_s)) / 2)}" y="${Y0 + 25}" font-size="11" text-anchor="middle">${t.i}</text>`);
+  }
+  for (const w of wins) o.push(`<rect x="${x(w.a)}" y="${Y0 + H + 8}" width="${r2(w.len_s * K)}" height="26" rx="3" fill="#e7f3ec" stroke="#2f855a"><title>${esc(w.idea)}</title></rect><text x="${r2((x(w.a) + x(w.b)) / 2)}" y="${Y0 + H + 25}" font-size="10" text-anchor="middle">${num(w.len_s)} s</text>`);
+  for (const c of tl.counter || []) o.push(`<rect x="${x(c.s)}" y="${Y0 + 2 * H + 8}" width="${Math.max(2, r2((c.e - c.s) * K) - 2)}" height="26" rx="3" fill="#fff6cc" stroke="#b7950b"/><text x="${x(c.s) + 6}" y="${Y0 + 2 * H + 25}" font-size="11">${c.text}</text>`);
+  if (tl.punch) o.push(`<polygon points="${x(tl.punch.t0)},${Y0 + 3 * H + 34} ${x(tl.dur)},${Y0 + 3 * H + 34} ${x(tl.dur)},${Y0 + 3 * H + 8}" fill="#efe7fb" stroke="#6b46c1"/><text x="${x(tl.punch.t0) - 6}" y="${Y0 + 3 * H + 26}" font-size="10" fill="#6b46c1" text-anchor="end">1.00 → ${tl.punch.zoom.toFixed(2)}×</text>`);
+  if (tl.freeze_s) o.push(`<rect x="${x(tl.dur)}" y="${Y0 + 4 * H + 8}" width="${r2(tl.freeze_s * K)}" height="26" rx="3" fill="#ececec" stroke="#5b6470"/>`);
+  if (tl.cta) o.push(`<text x="${x(tl.cta.s) - 6}" y="${Y0 + 4 * H + 26}" font-size="10" text-anchor="end">CTA "${esc(tl.cta.text)}"</text>`);
+  for (const s of tl.sounds) {
+    const c = s.type === 'ding' ? '#b7950b' : SFX_BY.get(s.type).synth ? '#3b6fb6' : '#c4622d';
+    o.push(`<line x1="${x(s.at)}" y1="${Y0 + 5 * H + 8}" x2="${x(s.at)}" y2="${Y0 + 5 * H + 34}" stroke="${c}" stroke-width="3"><title>${esc(SFX_BY.get(s.type).label)} at ${num(s.at)} s</title></line>`);
+  }
+  o.push(`<line x1="${x(tl.dur)}" y1="${Y0}" x2="${x(tl.dur)}" y2="${ya}" stroke="#1f2328" stroke-dasharray="4 3"/>`);
+  o.push(`<line id="head" x1="${X0}" y1="${Y0}" x2="${X0}" y2="${ya}" stroke="#b42318" stroke-width="2" visibility="hidden"/>`);
+  $('timeline').innerHTML = o.join('');
+  $('timeline').dataset.k = K;
+}
+
+// ---- synthesised sounds: the server's ffmpeg formulas, rendered into Web Audio buffers ----
+let ac = null;
+const audio = () => (ac = ac || new (window.AudioContext || window.webkitAudioContext)());
+function synth(type) {
+  const ctx = audio(), sr = ctx.sampleRate;
+  const len = { ding: 0.35, notif: 0.3, whoosh: 0.5, boom: 1 }[type];
+  const buf = ctx.createBuffer(1, Math.ceil(len * sr), sr), d = buf.getChannelData(0), P = 2 * Math.PI;
+  let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+  for (let n = 0; n < d.length; n++) {
+    const t = n / sr;
+    if (type === 'ding') d[n] = (0.6 * Math.sin(P * 1760 * t) + 0.4 * Math.sin(P * 2637 * t)) * Math.exp(-9 * t);
+    else if (type === 'notif') d[n] = t < 0.13 ? 0.9 * Math.sin(P * 1318.5 * t) * Math.exp(-25 * t) : 0.9 * Math.sin(P * 1760 * (t - 0.13)) * Math.exp(-25 * (t - 0.13));
+    else if (type === 'boom') d[n] = 0.85 * Math.sin(P * (70 * t - 30 * t * t)) * Math.exp(-4 * t) + 0.15 * (Math.random() * 2 - 1) * Math.exp(-30 * t);
+    else { // pink noise (Kellet filter); band-pass and fades are applied below
+      const w = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.969 * b2 + w * 0.153852; b3 = 0.8665 * b3 + w * 0.3104856;
+      b4 = 0.55 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.016898;
+      const pink = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11; b6 = w * 0.115926;
+      const fade = t < 0.3 ? t / 0.3 : Math.max(0, 1 - (t - 0.3) / 0.2);
+      d[n] = 0.9 * pink * fade;
+    }
+  }
+  return buf;
+}
+function playSound(type, when, gainDb) {
+  const ctx = audio(), src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = synth(type);
+  g.gain.value = Math.pow(10, (gainDb - 8) / 20) * 1.6; // peak 8 dB under a full-scale speech peak, plus gain_db
+  let node = src;
+  if (type === 'whoosh') { const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 1800 / 2500; src.connect(bp); node = bp; }
+  node.connect(g).connect(ctx.destination);
+  src.start(when);
+  return src;
+}
+for (const [id, label, , s] of SFX) if (s) {
+  const b = document.createElement('button'); b.textContent = label; b.onclick = () => playSound(id, audio().currentTime, 0); $('sfxgrid').appendChild(b);
+}
+
+// ---- preview ----
+const cv = $('screen'), g2 = cv.getContext('2d'), clip = $('clip');
+let raf = 0, t0 = 0, sources = [];
+function drawText(str, cx, cy, size, color, opts = {}) {
+  g2.font = `${opts.weight || 700} ${size}px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif`;
+  g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.lineJoin = 'round';
+  g2.lineWidth = size * 0.18; g2.strokeStyle = 'rgba(0,0,0,0.85)';
+  g2.strokeText(str, cx, cy); g2.fillStyle = color; g2.fillText(str, cx, cy);
+}
+function wrap(str, max) {
+  g2.font = `700 40px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif`;
+  const out = []; let line = '';
+  for (const w of str.split(' ')) { const t = line ? line + ' ' + w : w; if (g2.measureText(t).width > max && line) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line);
+  return out;
+}
+function drawFrame(t) {
+  const W = cv.width, H = cv.height;
+  g2.fillStyle = '#111'; g2.fillRect(0, 0, W, H);
+  if (!state) { drawText('Fix the plan to preview it', W / 2, H / 2, 30, '#fff', { weight: 500 }); return; }
+  const { tl, times, wins, plan } = state;
+  let z = 1;
+  if (tl.punch && t > tl.punch.t0) z = 1 + (tl.punch.zoom - 1) * Math.min(1, (t - tl.punch.t0) / Math.max(0.05, tl.dur - tl.punch.t0));
+  const inBroll = wins.find((w) => t >= w.a && t < w.b);
+  if (inBroll) {
+    g2.fillStyle = '#20402e'; g2.fillRect(0, 0, W, H);
+    drawText('B-roll', W / 2, H * 0.32, 44, '#cfe8d8');
+    wrap(inBroll.idea || '', W * 0.8).forEach((l, k) => drawText(l, W / 2, H * 0.4 + k * 46, 30, '#fff', { weight: 500 }));
+  } else if (clip.readyState >= 2) {
+    g2.drawImage(clip, 0, 0, clip.videoWidth, clip.videoHeight, (W - W * z) / 2, (H - H * z) / 2, W * z, H * z);
+  }
+  if (plan.hook && t < 2.5) {
+    drawText(plan.hook.replace(/\*/g, ''), W / 2, H * 0.1, 38, '#ffd400');
+  }
+  const ph = times.find((p) => t >= p.start_s && t < p.end_s);
+  if (ph) {
+    const words = plan.em.filter((e) => e.phrase === ph.i).map((e) => e.word);
+    wrap(ph.text, W * 0.86).forEach((l, k) => drawText(l, W / 2, H * 0.68 + k * 50, 40, words.some((w) => l.includes(w)) ? '#ffd400' : '#fff'));
+  }
+  for (const c of tl.counter || []) if (t >= c.s && t < c.e) {
+    const pop = Math.min(1, 0.8 + (t - c.s) / 0.12 * 0.2);
+    drawText(c.text, W / 2, H * 0.205 + 30, 54 * pop, '#ffd400');
+  }
+  if (tl.cta && t >= tl.cta.s && t < tl.cta.e) {
+    const pop = Math.min(1, 0.8 + (t - tl.cta.s) / 0.12 * 0.2);
+    drawText(tl.cta.text, W / 2, H * 0.42, 40 * pop, '#fff');
+  }
+  if (tl.freeze_s && t >= tl.dur) { g2.fillStyle = 'rgba(255,255,255,0.85)'; g2.font = '600 20px -apple-system, Helvetica, Arial'; g2.textAlign = 'right'; g2.fillText('freeze', W - 16, H - 20); }
+}
+function play() {
+  if (!state) return;
+  stop();
+  const ctx = audio();
+  if (ctx.state === 'suspended') ctx.resume();
+  const start = ctx.currentTime + 0.1;
+  sources = state.tl.sounds.filter((s) => s.type === 'ding' || SFX_BY.get(s.type).synth).map((s) => playSound(s.type, start + s.at, s.gain_db));
+  clip.currentTime = 0;
+  clip.play().catch(() => {});
+  t0 = performance.now() + 100;
+  const head = document.getElementById('head'), K = Number($('timeline').dataset.k);
+  if (head) head.setAttribute('visibility', 'visible');
+  const tick = () => {
+    const t = Math.max(0, (performance.now() - t0) / 1000);
+    if (t >= state.tl.dur && !clip.paused) clip.pause();
+    drawFrame(Math.min(t, state.tl.tot - 0.001));
+    $('clock').textContent = `${Math.min(t, state.tl.tot).toFixed(1)} s / ${num(state.tl.tot)} s`;
+    if (head) { const xx = 110 + Math.min(t, state.tl.tot) * K; head.setAttribute('x1', xx); head.setAttribute('x2', xx); }
+    if (t < state.tl.tot) raf = requestAnimationFrame(tick); else { clip.pause(); raf = 0; }
+  };
+  raf = requestAnimationFrame(tick);
+}
+function stop() {
+  cancelAnimationFrame(raf); raf = 0;
+  for (const s of sources) { try { s.stop(); } catch (e) { /* already ended */ } }
+  sources = [];
+  clip.pause();
+}
+
+$('plan').value = JSON.stringify(BASE, null, 2);
+$('check').onclick = check;
+$('preset').onchange = (e) => { $('plan').value = JSON.stringify(EXAMPLES[e.target.value](), null, 2); check(); };
+$('dur').onchange = check;
+$('play').onclick = play;
+$('stop').onclick = () => { stop(); if (state) drawFrame(0); };
+// ?example=cover shows one of the rule examples, ?t=10 shows the preview frame at 10 s (links and screenshots)
+const qs = new URLSearchParams(location.search), at = Number(qs.get('t')) || 0;
+if (EXAMPLES[qs.get('example')]) { $('preset').value = qs.get('example'); $('plan').value = JSON.stringify(EXAMPLES[qs.get('example')](), null, 2); }
+const still = () => { if (raf || !state) return; drawFrame(Math.min(at, state.tl.tot - 0.001)); $('clock').textContent = `${at.toFixed(1)} s`; };
+clip.addEventListener('loadeddata', () => { if (at && at < state?.tl.dur) clip.currentTime = at % clip.duration; else still(); });
+for (const ev of ['seeked', 'canplay']) clip.addEventListener(ev, still);
+check();
+still();
+</script>
+</body>
+</html>

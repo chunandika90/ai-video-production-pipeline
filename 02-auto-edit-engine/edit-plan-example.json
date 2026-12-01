@@ -1,0 +1,42 @@
+{
+  "id": "example-battery-list",
+  "hook_screen": "Is your battery *dying*?",
+  "phrases": [
+    "Three signs your phone battery is dying.",
+    "One:",
+    "it drops from 40 to 10 in minutes.",
+    "Two:",
+    "it gets warm while doing nothing.",
+    "Three:",
+    "the back is starting to bulge.",
+    "That one is not a joke.",
+    "Stop charging it today.",
+    "Which one is yours?"
+  ],
+  "em": [
+    { "phrase": 6, "word": "bulge" }
+  ],
+  "counter": { "total": 3, "at": [1, 3, 5] },
+  "broll": [
+    {
+      "phrase": 2,
+      "len_s": 2,
+      "idea": "battery icon dropping fast",
+      "image_prompt": "Close-up photo, vertical 9:16, a hand holding a phone with a plain red low-battery icon on screen, dim room, no logos, no readable text",
+      "video_prompt": "Static camera. The screen flickers once and dims. Nothing else moves. No text"
+    },
+    {
+      "phrase": 4,
+      "len_s": 2,
+      "idea": "phone lying on a desk, heat haze",
+      "image_prompt": "Photo, vertical 9:16, a phone lying face down on a wooden desk in afternoon light, faint heat shimmer above it, no logos, no text",
+      "video_prompt": "Slow push-in. Light heat shimmer rises from the phone. No text"
+    }
+  ],
+  "sfx": [
+    { "after_phrase": 0, "type": "whoosh" },
+    { "after_phrase": 6, "type": "dramatic-sting", "gain_db": -2 }
+  ],
+  "punch_in": { "from_phrase": 7, "zoom": 1.15 },
+  "end": { "freeze_s": 1.5, "cta": "Comment your number" }
+}

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI short-video pipeline</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #1f2328; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 28px 32px 48px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  h2 { font-size: 18px; margin: 32px 0 10px; }
+  .lead { color: #5b6470; max-width: 860px; margin: 0 0 20px; }
+  .diagram { width: 100%; height: auto; border: 1px solid #d0d7de; border-radius: 10px; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .step { border: 1px solid #d0d7de; border-radius: 10px; padding: 12px; }
+  .step b { display: block; margin-bottom: 8px; }
+  .step img, .step video { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 8px; background: #111; display: block; }
+  .step p { font-size: 13px; color: #5b6470; margin: 8px 0 0; }
+  .step pre { font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; background: #f6f8fa; padding: 10px; border-radius: 6px; white-space: pre-wrap; margin: 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  td, th { border-bottom: 1px solid #d0d7de; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { color: #5b6470; font-weight: 600; }
+  a { color: #3b6fb6; }
+  .note { font-size: 12.5px; color: #5b6470; }
+  td code { word-break: break-all; }
+  @media (max-width: 600px) { .wrap { padding: 20px 16px 32px; } table { font-size: 13px; } td, th { padding: 6px 4px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>AI short-video pipeline: dialogue → first frame → video → edit → captions → sound</h1>
+  <p class="lead">A media production website I designed and run. Paid AI models draw the opening shot, animate it and speak the lines. Everything after that (editing, captions, sound effects, mixing) runs on our own server with ffmpeg, at $0 per video and with the same result every time.</p>
+  <img class="diagram" src="pipeline.svg" alt="Pipeline: 1 dialogue, 2 first frame, 3 video, 4 edit plan, 5 optional B-roll, 6 visual edit, 7 captions, 8 sound and output">
+
+  <h2>One video through the steps</h2>
+  <div class="steps">
+    <div class="step">
+      <b>1 · Dialogue and edit plan</b>
+      <pre>"phrases": [
+  "Three signs your phone
+   battery is dying.",
+  "One:", "it drops from 40
+   to 10 in minutes.", …],
+"counter": { "total": 3 },
+"punch_in": { "zoom": 1.15 },
+"end": { "freeze_s": 1.5,
+  "cta": "Comment your number" }</pre>
+      <p>Written once, checked against the content policy before anything is paid for. <a href="../02-auto-edit-engine/edit-plan-example.json">Full plan</a></p>
+    </div>
+    <div class="step">
+      <b>2 · First frame</b>
+      <img src="../03-preset-test-renders/cartoon-presenter-first-frame.jpg" alt="First frame drawn by the image model">
+      <p>Image model, 9:16, from the preset's image prompt.</p>
+    </div>
+    <div class="step">
+      <b>3 · Video (raw take)</b>
+      <video src="../03-preset-test-renders/cartoon-presenter.mp4" poster="../03-preset-test-renders/cartoon-presenter-first-frame.jpg" controls muted loop playsinline preload="metadata"></video>
+      <p>Image-to-video model animates that frame. No text is drawn, so captions can change later for free.</p>
+    </div>
+    <div class="step">
+      <b>4–8 · Edit, captions, sound</b>
+      <img src="../02-auto-edit-engine/screenshots/punch-in-preview.png" alt="Preview of the edit: counter, caption and zoom over the clip">
+      <p>B-roll, punch-in, counter, freeze + CTA, captions and sound effects. <a href="../02-auto-edit-engine/index.html">Try the edit playground</a></p>
+    </div>
+  </div>
+  <p class="note">The clip in steps 2–3 is a preset test render used as a stand-in; the dialogue in step 1 is a sample written for this page. Steps 4–8 show the browser preview of the plan, not the ffmpeg output.</p>
+
+  <h2>Numbers you can check</h2>
+  <table>
+    <tr><th>What</th><th>Value</th><th>Source in the private codebase (checkout of 25 Nov 2026)</th></tr>
+    <tr><td>Presets in the catalog</td><td>58 (54 video, 4 image)</td><td><code>server/presets/templates.json</code></td></tr>
+    <tr><td>Video presets per model</td><td>Kling 2.5 Turbo 25, Kling 3 Pro 21, Seedance 2.0 Fast 3, MiniMax H3 3, Seedance 2.5 2</td><td>same file</td></tr>
+    <tr><td>Spoken languages per dialogue</td><td>9</td><td><code>server/dialogs.js</code></td></tr>
+    <tr><td>Caption styles</td><td>6 (words, lines, podcast, dynamic, phrase, comedy)</td><td><code>server/post.js</code></td></tr>
+    <tr><td>Sound effects</td><td>24, of which 4 can be synthesised by ffmpeg</td><td><code>server/sfx.js</code></td></tr>
+    <tr><td>Edit plans for the first content calendar</td><td>84 videos, 27 B-roll clips, 159 sound-effect cues</td><td><code>server/seed/edit-plans/*.json</code></td></tr>
+  </table>
+  <p class="note">More detail: <a href="README.md">README</a> · <a href="../03-preset-test-renders/index.html">preset test renders</a></p>
+</div>
+</body>
+</html>

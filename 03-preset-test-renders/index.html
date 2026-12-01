@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preset test renders</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #1f2328; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 32px 48px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  .lead { color: #5b6470; margin: 0 0 24px; max-width: 820px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; }
+  figure { margin: 0; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pair div { font-size: 12px; color: #5b6470; margin-bottom: 4px; }
+  img, video { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 8px; background: #111; display: block; }
+  details { margin-top: 10px; font-size: 13px; }
+  summary { cursor: pointer; color: #3b6fb6; }
+  code { font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; background: #f6f8fa; padding: 8px; display: block; border-radius: 6px; white-space: pre-wrap; }
+  .meta { font-size: 12.5px; color: #5b6470; margin-top: 8px; }
+  a { color: #3b6fb6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Preset test renders: first frame → 5-second video</h1>
+  <p class="lead">Three prompt templates from the preset library of the media production website. For each, an image model drew the first frame and an image-to-video model animated it. Everyone shown is AI-generated, not a real person; the product label is generated text. Raw takes, before the automated edit (<a href="../02-auto-edit-engine/index.html">see the edit playground</a>).</p>
+  <div class="grid">
+    <figure>
+      <h2>3D cartoon presenter</h2>
+      <div class="pair">
+        <div><div>First frame (image model)</div><img src="cartoon-presenter-first-frame.jpg" alt="First frame: a 3D cartoon presenter next to a whiteboard"></div>
+        <div><div>Video (image-to-video)</div><video src="cartoon-presenter.mp4" poster="cartoon-presenter-first-frame.jpg" controls muted loop playsinline preload="metadata"></video></div>
+      </div>
+      <details><summary>Prompt template</summary><code>A cheerful original 3D cartoon presenter (soft stylized features, not a real person) stands next to [your board, screen or product] and explains [your topic] with big hand gestures, bright pastel set. Big title: "[your headline]".</code></details>
+      <div class="meta">Configured model: Kling 2.5 Turbo · 9:16</div>
+    </figure>
+    <figure>
+      <h2>Chef in action</h2>
+      <div class="pair">
+        <div><div>First frame (image model)</div><img src="chef-action-first-frame.jpg" alt="First frame: a chef plating a dish in a busy kitchen"></div>
+        <div><div>Video (image-to-video)</div><video src="chef-action.mp4" poster="chef-action-first-frame.jpg" controls muted loop playsinline preload="metadata"></video></div>
+      </div>
+      <details><summary>Prompt template</summary><code>A chef plates [your dish] in a busy open kitchen, flames in the background, steam rising, close-up of hands then a proud look to camera. End text: "[your menu or offer]".</code></details>
+      <div class="meta">Configured model: Kling 3 Pro · 9:16</div>
+    </figure>
+    <figure>
+      <h2>UGC product review</h2>
+      <div class="pair">
+        <div><div>First frame (image model)</div><img src="ugc-review-first-frame.jpg" alt="First frame: a creator holding a skincare tube to the camera"></div>
+        <div><div>Video (image-to-video)</div><video src="ugc-review.mp4" poster="ugc-review-first-frame.jpg" controls muted loop playsinline preload="metadata"></video></div>
+      </div>
+      <details><summary>Prompt template</summary><code>Selfie-style video of a friendly [age and look] creator holding [your product] up to the phone camera in a cozy bedroom, talking excitedly, natural window light, slight handheld shake. Ends with the product close to the lens and the text "[your offer]".</code></details>
+      <div class="meta">Configured model: Kling 2.5 Turbo · 9:16</div>
+    </figure>
+  </div>
+  <p class="meta">Files: H.264 MP4, 720 × 1280, 24 fps, 5.04 s, no audio track, about 4 MB each. The request log for these takes was not kept, so the exact prompt and model of each file are not claimed; the templates are shown as they are in the library today.</p>
+</div>
+</body>
+</html>
