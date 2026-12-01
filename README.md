@@ -1,6 +1,6 @@
 # AI video production pipeline
 
-Short-video work from a media production website I designed and run. AI models draw the first frame of a vertical video and animate it. Our own server then edits it with ffmpeg (B-roll, zoom, freeze frame, call to action, counter, captions, sound effects) at $0 per video.
+Short-video work from a media production website I designed and run. AI models draw the first frame of a vertical video and animate it. Our own server then edits it with ffmpeg (B-roll, zoom, freeze frame, call to action, counter, captions, sound effects) for $0 extra per video; only the AI render is paid, and its price is shown before Generate.
 
 Live pages: https://chunandika90.github.io/ai-video-production-pipeline/
 

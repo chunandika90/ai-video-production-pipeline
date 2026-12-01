@@ -1,6 +1,6 @@
 # AI short-video pipeline: dialogue → first frame → video → edit → captions → sound
 
-A media production website I designed and run. It turns a written dialogue into a vertical short video ready to post. Paid AI models draw the opening shot, animate it and speak the lines. Editing, captions, sound effects and mixing run on our own server with ffmpeg: $0 per video, same result every time.
+A media production website I designed and run. It turns a written dialogue into a vertical short video ready to post. Paid AI models draw the opening shot, animate it and speak the lines. Editing, captions, sound effects and mixing run on our own server with ffmpeg, so the edit adds $0 to the render cost and gives the same result every time.
 
 ![Pipeline diagram](pipeline.svg)
 
